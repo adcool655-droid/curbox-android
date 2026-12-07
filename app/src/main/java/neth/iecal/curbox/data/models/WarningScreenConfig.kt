@@ -28,6 +28,8 @@ data class AppBlockerWarningScreenConfig(
     val typingSentence: String = "",
     val isIntentRequirementEnabled: Boolean = false,
     val minIntentLength: Int = 1,
+    val isHoldRequirementEnabled: Boolean = false,
+    val holdDurationSecs: Int = 5,
     val isAdaptiveMathRequirementEnabled: Boolean = false,
     val adaptiveMathQuestionCount: Int = 3,
     val adaptiveMathStartingLevel: Int = 3,

@@ -110,6 +110,8 @@ internal class WarningConfigFormController(
         val intentMinLength = config.minIntentLength.coerceAtLeast(1)
         updateIntentMinLengthInput(intentMinLength.toLong())
 
+        setNumericInputValue(binding.holdDurationInput, config.holdDurationSecs.coerceAtLeast(MIN_HOLD_SECS).toLong())
+
         val mathQuestionCount = config.adaptiveMathQuestionCount.coerceAtLeast(MIN_MATH_QUESTIONS)
         updateMathQuestionCountInput(mathQuestionCount.toLong())
         val mathStartingLevel = config.adaptiveMathStartingLevel.coerceAtLeast(MIN_MATH_LEVEL)
@@ -193,6 +195,12 @@ internal class WarningConfigFormController(
             minimumValue = 1L
         )
         setupNumericInput(
+            binding.holdDurationInput,
+            binding.holdDurationInputLayout,
+            minimumValue = MIN_HOLD_SECS.toLong(),
+            maximumValue = { MAX_HOLD_SECS.toLong() }
+        )
+        setupNumericInput(
             binding.mathQuestionCountInput,
             binding.mathQuestionCountInputLayout,
             minimumValue = MIN_MATH_QUESTIONS.toLong()
@@ -248,6 +256,8 @@ internal class WarningConfigFormController(
             typingSentence = binding.typingSentenceEdit.text.toString(),
             isIntentRequirementEnabled = flags.isIntentRequirementEnabled,
             minIntentLength = numericInputValue(binding.intentMinLengthInput).toInt(),
+            isHoldRequirementEnabled = flags.isHoldRequirementEnabled,
+            holdDurationSecs = numericInputValue(binding.holdDurationInput).toInt(),
             isAdaptiveMathRequirementEnabled = flags.isAdaptiveMathRequirementEnabled,
             adaptiveMathQuestionCount = numericInputValue(binding.mathQuestionCountInput).toInt(),
             adaptiveMathStartingLevel = numericInputValue(binding.mathStartingLevelInput).toInt(),
@@ -373,6 +383,12 @@ internal class WarningConfigFormController(
                 1L
             ),
             NumericInput(
+                binding.holdDurationInput,
+                binding.holdDurationInputLayout,
+                MIN_HOLD_SECS.toLong(),
+                MAX_HOLD_SECS.toLong()
+            ),
+            NumericInput(
                 binding.mathQuestionCountInput,
                 binding.mathQuestionCountInputLayout,
                 MIN_MATH_QUESTIONS.toLong()
@@ -466,6 +482,8 @@ internal class WarningConfigFormController(
         binding.nfcSetupContainer.isVisible = isEffort && secondaryIndex == 3
         binding.mathSetupContainer.isVisible = isEffort && secondaryIndex == 4
         binding.externalConditionLayout.isVisible = isEffort && secondaryIndex == 5
+        binding.holdSetupContainer.isVisible =
+            isEffort && secondaryIndex == WarningUnlockSelectionMapper.HOLD_INDEX
     }
 
     private fun scrollTo(view: View) {
@@ -581,6 +599,8 @@ internal class WarningConfigFormController(
         const val DAYS_INDEX = 2
         const val MINUTES_PER_HOUR = 60L
         const val MINUTES_PER_DAY = 1_440L
+        const val MIN_HOLD_SECS = 1
+        const val MAX_HOLD_SECS = 600
         const val MIN_MATH_QUESTIONS = 1
         const val MIN_MATH_LEVEL = 1
         const val MIN_FOCUS_MINUTES = 15

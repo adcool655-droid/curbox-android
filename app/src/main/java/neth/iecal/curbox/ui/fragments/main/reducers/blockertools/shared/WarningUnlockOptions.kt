@@ -57,6 +57,10 @@ internal fun createWarningEffortOptions(context: Context) = listOf(
     WarningUnlockOption(
         context.getString(R.string.warning_option_external),
         context.getString(R.string.warning_option_external_desc)
+    ),
+    WarningUnlockOption(
+        context.getString(R.string.warning_option_hold),
+        context.getString(R.string.warning_option_hold_desc)
     )
 )
 
@@ -84,6 +88,7 @@ internal data class WarningUnlockFlags(
     val isIntentRequirementEnabled: Boolean = false,
     val isNfcUnlockRequirementEnabled: Boolean = false,
     val isAdaptiveMathRequirementEnabled: Boolean = false,
+    val isHoldRequirementEnabled: Boolean = false,
     val isDynamicIntervalSettingAllowed: Boolean = false
 )
 
@@ -99,11 +104,12 @@ internal object WarningUnlockSelectionMapper {
     const val NFC_INDEX = 3
     const val MATH_INDEX = 4
     const val EXTERNAL_INDEX = 5
+    const val HOLD_INDEX = 6
 
     /** QR codes and NFC tags set their own unlock time per key, so only other tasks pick a time here. */
     fun taskUsesTimeChoice(taskIndex: Int): Boolean =
         taskIndex == TYPING_INDEX || taskIndex == INTENT_INDEX ||
-            taskIndex == MATH_INDEX || taskIndex == EXTERNAL_INDEX
+            taskIndex == MATH_INDEX || taskIndex == EXTERNAL_INDEX || taskIndex == HOLD_INDEX
 
     fun timeIndexFromConfig(config: AppBlockerWarningScreenConfig): Int =
         if (config.isDynamicIntervalSettingAllowed) CHOOSE_TIME_INDEX else FIXED_TIME_INDEX
@@ -120,6 +126,7 @@ internal object WarningUnlockSelectionMapper {
             config.isNfcUnlockRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, NFC_INDEX)
             config.externalUnlockCondition != null -> WarningUnlockSelection(EFFORT_INDEX, EXTERNAL_INDEX)
             config.isAdaptiveMathRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, MATH_INDEX)
+            config.isHoldRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, HOLD_INDEX)
             else -> WarningUnlockSelection(NO_EFFORT_INDEX, timeIndexFromConfig(config))
         }
         return if (isOnEachOpenEnabled && selection.challengeIndex == NO_EFFORT_INDEX) {
@@ -139,6 +146,7 @@ internal object WarningUnlockSelectionMapper {
                     INTENT_INDEX -> WarningUnlockFlags(isIntentRequirementEnabled = true)
                     NFC_INDEX -> WarningUnlockFlags(isNfcUnlockRequirementEnabled = true)
                     MATH_INDEX -> WarningUnlockFlags(isAdaptiveMathRequirementEnabled = true)
+                    HOLD_INDEX -> WarningUnlockFlags(isHoldRequirementEnabled = true)
                     else -> WarningUnlockFlags()
                 }
                 flags.copy(

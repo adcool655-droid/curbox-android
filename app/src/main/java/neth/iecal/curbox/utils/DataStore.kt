@@ -133,6 +133,13 @@ class DataStoreManager(private val context: Context) {
     private val gson = Gson()
 
     companion object {
+        /** Blockers that can only get stricter while STRICT_RATCHET is on. */
+        private val RATCHET_FIELDS = setOf(
+            GatedSettingsField.APP_GROUPS,
+            GatedSettingsField.KEYWORD_BLOCKER,
+            GatedSettingsField.REEL_BLOCKER
+        )
+
         @Volatile
         private var INSTANCE: androidx.datastore.core.DataStore<Settings>? = null
 
@@ -622,7 +629,8 @@ class DataStoreManager(private val context: Context) {
         var changed = false
         var nextDeadline: Long? = null
         settingsDataStore.updateData { current ->
-            if (current.settingsChangeDelayConfig2.isEnabled ||
+            if (neth.iecal.curbox.BuildConfig.STRICT_RATCHET ||
+                current.settingsChangeDelayConfig2.isEnabled ||
                 current.settingsChangeDelayConfig2.requireTamperProtectionOff) return@updateData current
             val groups = current.blockedAppGroups.map { group ->
                 if (group.id == groupId && group.isActive) {
@@ -647,7 +655,8 @@ class DataStoreManager(private val context: Context) {
         var changed = false
         var nextDeadline: Long? = null
         settingsDataStore.updateData { current ->
-            if (current.settingsChangeDelayConfig2.isEnabled ||
+            if (neth.iecal.curbox.BuildConfig.STRICT_RATCHET ||
+                current.settingsChangeDelayConfig2.isEnabled ||
                 current.settingsChangeDelayConfig2.requireTamperProtectionOff ||
                 !current.reelBlockerConfig.isActive
             ) return@updateData current
@@ -760,12 +769,14 @@ class DataStoreManager(private val context: Context) {
         var tamperGated = false
         var unchangedPending = false
         var keptTimer = false
+        var rejectedByRatchet = false
         settingsDataStore.updateData { current ->
             deferredUntilMs = 0L
             hadPendingForField = false
             tamperGated = false
             unchangedPending = false
             keptTimer = false
+            rejectedByRatchet = false
             val newValueJson = gson.toJson(computeNewValue(overlayPendingChanges(current)))
             val proposed = withFieldValue(current, field, newValueJson) ?: return@updateData current
             val delayConfig = current.settingsChangeDelayConfig2
@@ -777,6 +788,15 @@ class DataStoreManager(private val context: Context) {
             }
             val timeGateActive = delayConfig.isEnabled && delayConfig.delayMinutes > 0
             tamperGated = delayConfig.requireTamperProtectionOff && current.antiUninstallConfig2.isEnabled
+            if (neth.iecal.curbox.BuildConfig.STRICT_RATCHET &&
+                field in RATCHET_FIELDS &&
+                !RestrictionComparator.isSameOrStricter(field, current, proposed)
+            ) {
+                // A weaker blocker is never saved, not even after a delay.
+                rejectedByRatchet = true
+                tamperGated = false
+                return@updateData current
+            }
             if ((!timeGateActive && !tamperGated) ||
                 RestrictionComparator.isSameOrStricter(field, current, proposed)
             ) {
@@ -805,6 +825,10 @@ class DataStoreManager(private val context: Context) {
             }
         }
         schedulePendingChanges()
+        if (rejectedByRatchet) {
+            notifyChangeRejected()
+            return@withContext
+        }
         if (unchangedPending) {
             return@withContext
         } else if (deferredUntilMs > 0L) {
@@ -978,6 +1002,20 @@ class DataStoreManager(private val context: Context) {
                     Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
                 } catch (_: Exception) {
                 }
+            }
+        }
+    }
+
+    private fun notifyChangeRejected() {
+        val appContext = context.applicationContext
+        Handler(Looper.getMainLooper()).post {
+            try {
+                Toast.makeText(
+                    appContext,
+                    appContext.getString(R.string.strict_ratchet_rejected_toast),
+                    Toast.LENGTH_LONG
+                ).show()
+            } catch (_: Exception) {
             }
         }
     }

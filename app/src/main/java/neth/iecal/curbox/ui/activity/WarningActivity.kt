@@ -18,6 +18,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -153,6 +154,8 @@ class WarningActivity : AppCompatActivity() {
     }
 
     private var proceedTimer: CountDownTimer? = null
+    private var holdTimer: CountDownTimer? = null
+    private var isHoldComplete = false
     private var countdownAnimator: ValueAnimator? = null
     private var breathAnimator: ValueAnimator? = null
     private var isCancelable = true
@@ -386,6 +389,8 @@ class WarningActivity : AppCompatActivity() {
                                         entered.toString() == requiredSentence
                                     )
                                 }
+                            } else if (warningScreenConfig.isHoldRequirementEnabled) {
+                                setupHoldChallenge(warningScreenConfig.holdDurationSecs)
                             } else if (warningScreenConfig.isAdaptiveMathRequirementEnabled) {
                                 setupAdaptiveMathChallenge(
                                     warningScreenConfig.adaptiveMathQuestionCount,
@@ -467,6 +472,11 @@ class WarningActivity : AppCompatActivity() {
             if (isFocusGoalRequired &&
                 !isFocusGoalVerified
             ) {
+                return@setOnClickListener
+            }
+
+            // Only a finished hold may unlock. A plain tap or an accessibility click is ignored.
+            if (warningScreenConfig.isHoldRequirementEnabled && !isHoldComplete) {
                 return@setOnClickListener
             }
 
@@ -863,6 +873,46 @@ class WarningActivity : AppCompatActivity() {
         }
     }
 
+    /** The proceed button only unlocks after the finger stays on it for the whole duration. */
+    private fun setupHoldChallenge(durationSecs: Int) {
+        val durationMs = durationSecs.coerceAtLeast(1) * 1000L
+        isHoldComplete = false
+        binding.btnProceed.setText(R.string.warning_hold_button)
+        setPrimaryUnlockActionReady(true)
+        binding.btnProceed.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> startHold(durationMs)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> cancelHold()
+            }
+            true
+        }
+    }
+
+    private fun startHold(durationMs: Long) {
+        holdTimer?.cancel()
+        holdTimer = object : CountDownTimer(durationMs, 100) {
+            override fun onTick(millisUntilFinished: Long) {
+                binding.btnProceed.text = getString(
+                    R.string.warning_hold_button_progress,
+                    ((millisUntilFinished + 999L) / 1000L).toInt()
+                )
+            }
+
+            override fun onFinish() {
+                isHoldComplete = true
+                binding.btnProceed.setOnTouchListener(null)
+                binding.btnProceed.setText(R.string.proceed)
+                binding.btnProceed.performClick()
+            }
+        }.start()
+    }
+
+    private fun cancelHold() {
+        if (isHoldComplete) return
+        holdTimer?.cancel()
+        binding.btnProceed.setText(R.string.warning_hold_button)
+    }
+
     private fun challengeDoneLabel(): Int =
         if (isTimeStepPending) R.string.common_continue else R.string.proceed
 
@@ -1175,6 +1225,7 @@ class WarningActivity : AppCompatActivity() {
         super.onDestroy()
         stopNfcUnlockScan()
         proceedTimer?.cancel()
+        holdTimer?.cancel()
         countdownAnimator?.cancel()
         mathRetryTimer?.cancel()
         lostUnlockMethodTimer?.cancel()

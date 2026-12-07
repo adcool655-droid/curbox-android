@@ -372,6 +372,13 @@ object RestrictionComparator {
         // Message and typing sentence wording never change how strong the block is
         if (o.copy(message = listOf(), typingSentence = "") == n.copy(message = listOf(), typingSentence = "")) return true
 
+        // Never let me in is the strictest unlock setting. Any task or timing the old config had
+        // is moot once proceeding is impossible, so only the display options still matter.
+        if (n.isProceedDisabled) {
+            return (!o.isWarningDialogHidden || n.isWarningDialogHidden) &&
+                (!o.vibrateAndIncBrightness || n.vibrateAndIncBrightness)
+        }
+
         // Different providers or conditions cannot be compared for restriction strength.
         if (o.externalUnlockCondition != null &&
             o.externalUnlockCondition != n.externalUnlockCondition) return false
@@ -396,6 +403,11 @@ object RestrictionComparator {
         val qrOk = unlockKeysOk(o.isQrUnlockRequirementEnabled, n.isQrUnlockRequirementEnabled, o.qrKeys, n.qrKeys)
         val nfcOk = unlockKeysOk(o.isNfcUnlockRequirementEnabled, n.isNfcUnlockRequirementEnabled, o.nfcKeys, n.nfcKeys)
         val typingOk = !o.isTypingRequirementEnabled || n.isTypingRequirementEnabled
+        val holdOk = when {
+            !o.isHoldRequirementEnabled -> true
+            !n.isHoldRequirementEnabled -> false
+            else -> n.holdDurationSecs.coerceAtLeast(1) >= o.holdDurationSecs.coerceAtLeast(1)
+        }
         val intentOk = !o.isIntentRequirementEnabled || n.isIntentRequirementEnabled
         val adaptiveMathOk = !o.isAdaptiveMathRequirementEnabled ||
             n.isAdaptiveMathRequirementEnabled
@@ -424,7 +436,7 @@ object RestrictionComparator {
 
         return onEachOpenOk && cooldownOk && dynamicIntervalOk &&
             proceedDisabledOk && dialogHiddenOk &&
-            proceedDelayOk && vibrateOk && proceedLimitOk && qrOk && nfcOk && typingOk && intentOk &&
+            proceedDelayOk && vibrateOk && proceedLimitOk && qrOk && nfcOk && typingOk && holdOk && intentOk &&
             adaptiveMathOk && adaptiveMathQuestionCountOk && adaptiveMathStartingLevelOk &&
             focusGoalOk && intentMinLengthOk
     }
