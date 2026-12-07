@@ -1008,6 +1008,14 @@
     <string name="warning_option_never_unlock_desc">The app stays blocked. There is no way around it.</string>
     <string name="warning_option_require_effort">Make me do a task first</string>
     <string name="warning_option_require_effort_desc">A small task breaks the habit of opening apps without thinking.</string>
+    <string name="warning_option_hold">Tap and hold</string>
+    <string name="warning_option_hold_desc">Press and hold a button for a set time. The wait gives you a moment to change your mind.</string>
+    <string name="label_hold">Tap and hold</string>
+    <string name="label_hold_desc">Pick how many seconds you must hold the button before the app opens.</string>
+    <string name="warning_hold_duration_input">Seconds to hold</string>
+    <string name="warning_hold_button">Hold to open</string>
+    <string name="warning_hold_button_progress">Keep holding… %1$ds</string>
+    <string name="strict_ratchet_rejected_toast">That change would make your blocker weaker, so it was not saved. You can only make it stricter.</string>
     <string name="warning_option_wait">Let me in without a task</string>
     <string name="warning_option_wait_desc">Go in after a tap. You can still add a short wait.</string>
     <string name="warning_option_qr">Scan a code</string>

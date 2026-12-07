@@ -89,6 +89,9 @@ android {
         // Holds WRITE_SECURE_SETTINGS (granted once via Shizuku) so grayscale can
         // flip secure settings directly instead of shelling out per toggle.
         buildConfigField("Boolean", "SUPPORTS_WRITE_SECURE_SETTINGS", "true")
+        // When true, an active blocker can only be made stricter. Weakening edits are rejected
+        // outright instead of waiting out the settings change delay.
+        buildConfigField("Boolean", "STRICT_RATCHET", "true")
     }
 
     productFlavors {
@@ -120,6 +123,9 @@ android {
 
     buildTypes {
         release {
+            // Lets this fork install next to the original Curbox instead of replacing it.
+            applicationIdSuffix = ".mod"
+            resValue("string", "app_name", "Curbox Mod")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
